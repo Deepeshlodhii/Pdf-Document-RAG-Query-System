@@ -2,144 +2,245 @@
 
 ## Overview
 
-This project implements a Retrieval Augmented Generation (RAG) system designed to answer questions about a collection of PDF documents. It processes PDFs (including image-based ones with tables), extracts text and table content using OCR and table detection models, builds a searchable vector index, and then uses a Large Language Model (LLM) to generate answers based on the most relevant retrieved information from your documents.
+This project builds a **Retrieval-Augmented Generation (RAG) pipeline** to answer questions from a collection of PDF files. It supports both **text-based and scanned PDFs**, extracting information using **OCR and table-detection models**. The extracted content is converted into embeddings, stored in a **vector database**, and queried using a **Large Language Model (LLM)** to generate context-aware answers.
 
-The system provides both a command-line interface (`main.py`) for processing and querying, and a Streamlit web application (`app.py`) for a more interactive experience.
+The system can be used through:
 
-## Features
+* A **command-line interface (`main.py`)**
+* An **interactive Streamlit application (`app.py`)**
 
-* **PDF Parsing**: Handles text-based and image-based PDFs.
-* **Table Extraction**: Detects and extracts text from tables within PDFs.
-* **OCR Integration**: Uses EasyOCR for text extraction from images and scanned portions of PDFs.
-* **Vector Indexing**: Creates a FAISS vector index from document chunks for efficient similarity search.
-* **Modular Design**: Code is structured into logical modules for parsing, indexing, retrieval, and answer generation.
-* **Configurable**: Key parameters (model names, paths, API keys) are managed through a configuration file and environment variables.
-* **Two Interfaces**:
-    * `main.py`: A command-line tool for batch processing, indexing, and querying.
-    * `app.py`: A Streamlit web application for interactive use.
-* **Caching**: Streamlit app caches loaded models and index data for improved performance.
+---
+
+## Key Features
+
+### Document Processing
+
+* Works with both digital and scanned PDF files
+* Extracts text and structured table data
+* Converts PDF pages into images when needed
+
+### OCR Support
+
+* Uses **EasyOCR** to read text from images and scanned pages
+* Handles complex layouts and mixed content
+
+### Vector Search
+
+* Splits documents into smaller chunks
+* Generates embeddings for each chunk
+* Stores embeddings in a **FAISS vector index**
+* Enables fast similarity-based retrieval
+
+### Modular Architecture
+
+The project is divided into independent modules for easier maintenance and extension.
+
+### Configurable Setup
+
+* Model names and paths can be changed easily
+* API keys are stored securely using environment variables
+
+### Multiple Interfaces
+
+* **CLI Tool:** Process and query PDFs from terminal
+* **Web App:** Interactive interface using Streamlit
+
+### Performance Optimization
+
+* Streamlit caching is used to avoid repeated model loading
+* Faster responses for repeated queries
+
+---
 
 ## Project Structure
 
-The project is organized into the following Python modules:
+The repository contains the following modules:
 
-* `config.py`: Handles all configurations, including API keys and model parameters.
-* `pdf_parser.py`: Converts PDFs to images, detects tables, and performs OCR to extract structured content.
-* `vector_indexer.py`: Creates, saves, and loads the FAISS vector index from processed PDF content.
-* `retriever.py`: Retrieves relevant text chunks from the index based on a user query.
-* `answer_generator.py`: Formats prompts and interacts with an LLM to generate answers.
-* `main.py`: Command-line interface to orchestrate the RAG pipeline.
-* `app.py`: Streamlit web application for an interactive user interface.
-* `requirements.txt`: Lists all Python dependencies.
-* `.env` (user-created): For storing sensitive API keys locally.
+**config.py**
+Stores configuration values such as model settings and API keys.
 
-## Prerequisites
+**pdf_parser.py**
+Processes PDF files, converts pages to images, detects tables, and extracts text using OCR.
 
-* Python 3.8+
-* An active Hugging Face account and an API Token (`HF_TOKEN`) for accessing LLMs on the Hugging Face Hub.
-* System dependencies for `pdf2image` (like `poppler-utils` on Linux):
-    ```bash
-    sudo apt-get update && sudo apt-get install -y poppler-utils
-    ```
-    (For other OS, please refer to `pdf2image` documentation.)
+**vector_indexer.py**
+Builds and manages the FAISS vector index from processed documents.
 
-## Setup Instructions
+**retriever.py**
+Searches the vector index and returns the most relevant document chunks.
 
-1.  **Clone the Repository (if applicable)**:
-    ```bash
-    git clone <your-repository-url>
-    cd <your-repository-name>
-    ```
+**answer_generator.py**
+Formats prompts and interacts with the language model to produce answers.
 
-2.  **Create a Virtual Environment (Recommended)**:
-    ```bash
-    python -m venv venv
-    source venv/bin/activate  # On Windows: venv\Scripts\activate
-    ```
+**main.py**
+Command-line tool for running the full RAG workflow.
 
-3.  **Install Dependencies**:
-    ```bash
-    pip install -r requirements.txt
-    ```
+**app.py**
+Streamlit interface for interactive querying.
 
-4.  **Set Up Environment Variables**:
-    Create a file named `.env` in the root directory of the project. Add your Hugging Face API token to this file:
-    ```env
-    HF_TOKEN="your_actual_huggingface_api_token"
-    # NGROK_AUTH_TOKEN="your_ngrok_auth_token" # If you plan to use ngrok with Streamlit
-    ```
-    Replace `"your_actual_huggingface_api_token"` with your real token.
+**requirements.txt**
+List of required Python libraries.
 
-## Running the Application
+**.env (user-created)**
+Stores private API keys.
 
-You can interact with the RAG system using either the command-line interface or the Streamlit web application.
+---
 
-### 1. Command-Line Interface (`main.py`)
+## Requirements
 
-The `main.py` script is used for processing a directory of PDFs, building/loading an index, and answering queries from the terminal.
+* Python 3.8 or newer
+* Hugging Face account with API token (`HF_TOKEN`)
+* Poppler (required by pdf2image)
 
-**Usage Examples:**
+### Install Poppler (Linux)
 
-* **Process PDFs, build/load index, and ask a query:**
-    ```bash
-    python main.py /path/to/your/pdf_directory --query "What is the main topic discussed?"
-    ```
+```
+sudo apt-get update
+sudo apt-get install -y poppler-utils
+```
 
-* **Force re-processing and re-indexing of PDFs:**
-    (Useful if PDF content has changed or you want to rebuild the index from scratch)
-    ```bash
-    python main.py /path/to/your/pdf_directory --reindex
-    ```
+For other operating systems, refer to the **pdf2image documentation**.
 
-* **Specify a custom directory for storing the index:**
-    ```bash
-    python main.py /path/to/your/pdf_directory --query "A specific question" --index_dir /custom/path/for/index_files
-    ```
+---
 
-* **View all command-line options:**
-    ```bash
-    python main.py --help
-    ```
+## Installation
 
-### 2. Streamlit Web Interface (`app.py`)
+### 1. Clone Repository
 
-The `app.py` script launches a web application for a more interactive experience.
+```
+git clone <your-repository-url>
+cd <your-repository-name>
+```
 
-**To run the Streamlit app:**
+### 2. Create Virtual Environment
 
-1.  Ensure you are in the project's root directory and your virtual environment is activated.
-2.  Run the following command:
-    ```bash
-    streamlit run app.py
-    ```
-3.  This will typically open the application in your default web browser (e.g., at `http://localhost:8501`).
+```
+python -m venv venv
+```
 
-**Using the Streamlit App:**
+Activate environment:
 
-1.  **Enter PDF Directory Path**: In the sidebar, input the full path to the directory containing your PDF files.
-2.  **Load and Process**: Click the "Load and Process PDF Directory" button. You can check "Force Re-index PDFs" if needed. The app will process the PDFs and build/load the vector index. Progress and status messages will be displayed.
-3.  **Enter Query**: Once the directory is processed, a text input field will appear. Type your question about the documents.
-4.  **View Answer**: The LLM's answer will be displayed, along with snippets from the source documents that were used as context.
+Windows:
+
+```
+venv\Scripts\activate
+```
+
+Linux/Mac:
+
+```
+source venv/bin/activate
+```
+
+### 3. Install Dependencies
+
+```
+pip install -r requirements.txt
+```
+
+### 4. Environment Variables
+
+Create a `.env` file in the project folder:
+
+```
+HF_TOKEN="your_huggingface_token"
+```
+
+Optional:
+
+```
+NGROK_AUTH_TOKEN="your_ngrok_token"
+```
+
+---
+
+## Running the Project
+
+You can use either the **CLI version** or the **web interface**.
+
+---
+
+## Command Line Usage
+
+The `main.py` script allows processing and querying PDFs directly from the terminal.
+
+### Example Commands
+
+Process PDFs and ask a question:
+
+```
+python main.py /path/to/pdf_folder --query "What is the main topic?"
+```
+
+Rebuild index from scratch:
+
+```
+python main.py /path/to/pdf_folder --reindex
+```
+
+Use a custom index directory:
+
+```
+python main.py /path/to/pdf_folder --query "Example question" --index_dir /custom/index
+```
+
+Show help options:
+
+```
+python main.py --help
+```
+
+---
+
+## Streamlit Web Application
+
+To launch the web interface:
+
+```
+streamlit run app.py
+```
+
+The app will open in your browser (usually **[http://localhost:8501](http://localhost:8501)**).
+
+### Using the Web App
+
+1. Enter the folder path containing PDF files
+2. Click **Load and Process PDF Directory**
+3. Enable **Force Re-index** if required
+4. Enter your question
+5. View generated answer and supporting document snippets
+
+---
 
 ## Configuration
 
-* **General Settings**: Most application settings (default model names, paths, LLM parameters) are defined in `config.py`. You can modify these defaults if needed.
-* **API Keys**: Sensitive API keys (like `HF_TOKEN`) should **only** be set in the `.env` file or as environment variables. They are loaded by `config.py`. **Do not hardcode API keys directly into Python files.**
+### Settings
 
-## Potential Future Enhancements
+Default parameters such as model names and paths can be modified in:
 
-* Support for other document types (e.g., .txt, .docx).
-* More advanced chunking strategies for text.
-* Sophisticated re-ranking of retrieved documents before sending to LLM.
-* Asynchronous processing for the Streamlit app to handle long-running PDF processing tasks more gracefully.
-* Option to select different embedding or LLM models from the UI.
-* More robust error handling and user feedback.
-* Integration with a database for persistent storage of processed data and metadata.
+```
+config.py
+```
 
-## Contributing
+### API Keys
 
-Contributions are welcome! Please feel free to fork the repository, make changes, and submit a pull request. For major changes, please open an issue first to discuss what you would like to change.
+All sensitive keys must be stored in:
 
-## License
+```
+.env
+```
 
-This project is licensed under the MIT License. See the `LICENSE` file (if you create one) for details.
+Avoid placing API keys directly inside the code.
+
+---
+
+## Future Improvements
+
+Possible enhancements include:
+
+* Support for additional file formats (.docx, .txt)
+* Improved document chunking strategies
+* Better ranking of retrieved results
+* Async processing for large document sets
+* Model selection through the UI
+* Improved error handling
+* Database-backed storage
